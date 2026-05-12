@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Cultivate — Unit Planner</title>
+<script src="https://cdn.tailwindcss.com/3.4.1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        sage: { DEFAULT:'#7BA05B', light:'#EEF5E8', mid:'#B8D4A0', dark:'#5a7a42' },
+        amber: { DEFAULT:'#C4853A', light:'#FBF0E4' },
+        sky:   { DEFAULT:'#5A8CB4', light:'#E8F2FA' },
+        lav:   { DEFAULT:'#8B7BB4', light:'#F0EEF8' },
+        rose:  { DEFAULT:'#B47B8B', light:'#F8EEF2' },
+        teal:  { DEFAULT:'#5AA0A0', light:'#E8F5F5' },
+        clay:  { DEFAULT:'#C4705A', light:'#FAEAE6' },
+        gold:  { DEFAULT:'#B4A05A', light:'#F8F4E8' },
+      },
+      fontFamily: {
+        serif: ['"DM Serif Display"', 'serif'],
+        sans:  ['"DM Sans"', 'sans-serif'],
+      }
+    }
+  }
+}
+</script>
+<style>
+  body { font-family: 'DM Sans', sans-serif; }
+  .serif { font-family: 'DM Serif Display', serif; }
+  .typing span { display:inline-block; width:6px; height:6px; border-radius:50%; background:#7BA05B; margin:0 2px; animation:blink 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay:.2s; }
+  .typing span:nth-child(3) { animation-delay:.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:.2} 40%{opacity:1} }
+  .step-line::before { content:''; display:block; width:20px; height:1px; background:#e5e7eb; }
+  .step-line:first-child::before { display:none; }
+  details summary { list-style:none; }
+  details summary::-webkit-details-marker { display:none; }
+  .rubric-cell { min-width:100px; }
+  textarea { font-family: 'DM Sans', sans-serif; }
+  select { font-family: 'DM Sans', sans-serif; }
+  .fade-in { animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:#d1d5db; border-radius:3px; }
+</style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen">
+
+<!-- ═══════════════════════════════════════════════════════ HEADER -->
+<header class="bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm">
+  <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <img src="data:image/png;base64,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" alt="Cultivate logo" style="height:40px;width:40px;object-fit:contain;"/>
+      <div class="flex flex-col leading-tight">
+        <span class="serif text-lg text-sage" style="line-height:1.1">Cultivate</span>
+        <span class="text-xs text-gray-400 font-light tracking-widest uppercase" style="font-size:9px;letter-spacing:0.12em">Unit Planner</span>
+      </div>
+    </div>
+    <!-- Step Nav -->
+    <nav class="hidden md:flex items-center" id="stepNav"></nav>
+    <!-- API Key -->
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════ MAIN -->
+<div class="max-w-6xl mx-auto px-4 py-6 flex gap-5 items-start">
+
+  <!-- LEFT: Step Content -->
+  <main class="flex-1 min-w-0" id="stepContent"></main>
+
+  <!-- RIGHT: Sidebar -->
+  <aside class="w-72 flex-shrink-0 hidden lg:block sticky top-20">
+    <div class="bg-white rounded-2xl border border-gray-100 p-4 mb-4">
+      <p class="text-xs font-medium text-gray-400 uppercase tracking-wider mb-3">This unit's standards</p>
+      <div id="sidebarStandards"><p class="text-xs text-gray-400 text-center py-4 leading-relaxed">Standards you select will appear here.<br/>Aim for 4–6 for a focused unit.</p></div>
+      <div id="sidebarExps" class="hidden">
+        <div class="border-t border-gray-100 mt-3 pt-3">
+          <p class="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Experiences</p>
+          <div id="sidebarExpsList"></div>
+        </div>
+      </div>
+      <div id="sidebarDemos" class="hidden">
+        <div class="border-t border-gray-100 mt-3 pt-3">
+          <p class="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Demonstrations</p>
+          <div id="sidebarDemosList"></div>
+        </div>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl border border-gray-100 p-4">
+      <p class="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Standards coverage</p>
+      <p class="text-xs text-gray-400 mb-2" id="sidebarCycleLabel">1-year cycle</p>
+      <div class="bg-gray-100 rounded-full h-1.5 mb-1">
+        <div class="bg-sage h-1.5 rounded-full transition-all duration-500" id="progressBar" style="width:0%"></div>
+      </div>
+      <div class="flex justify-between text-xs text-gray-400">
+        <span id="taughtCount">0 taught</span>
+        <span id="taughtPct">0%</span>
+      </div>
+      <button onclick="unitRoulette()" class="mt-3 w-full bg-amber-light text-amber border border-amber/20 rounded-xl py-2 text-xs font-medium hover:bg-amber/10 transition-colors">✦ Unit Roulette</button>
+      <div id="sidebarResources" class="hidden border-t border-gray-100 mt-3 pt-3">
+        <p class="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Your resources</p>
+        <div id="sidebarResourcesList" class="flex flex-wrap gap-1"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════════
+const state = {
+  currentStep: 0,
+  completedSteps: [],
+  setup: { context:'', location:'', cycle:'1-year', resources:[] },
+  activeFW: [],
+  grades: {},
+  selectedStandards: [],
+  taughtStandards: [],
+  chatMessages: [],
+  expMessages: [],
+  chosenExps: [],
+  teachPlan: {},
+  aiSuggestions: {},
+  chosenDemos: [],
+  rubric: [],
+  students: [{ name:'Student 1', scores:{}, notes:'' }, { name:'Student 2', scores:{}, notes:'' }],
+  unitTitle: '',
+  unitDate: new Date().toISOString().slice(0,10),
+  reportExported: false,
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// STANDARDS DATA
+// ═══════════════════════════════════════════════════════════════════
+const FRAMEWORKS = {
+  CCSS:  { bg:'bg-sky-light',  border:'border-sky',  text:'text-sky',  label:'Common Core (CCSS)' },
+  NGSS:  { bg:'bg-sage-light', border:'border-sage',  text:'text-sage', label:'Next Gen Science (NGSS)' },
+  SS:    { bg:'bg-amber-light',border:'border-amber', text:'text-amber',label:'Social Studies (C3)' },
+  SEL:   { bg:'bg-rose-light', border:'border-rose',  text:'text-rose', label:'SEL (CASEL)' },
+  ISTE:  { bg:'bg-teal-light', border:'border-teal',  text:'text-teal', label:'ISTE / Digital Citizenship' },
+  ARTS:  { bg:'bg-lav-light',  border:'border-lav',   text:'text-lav',  label:'National Arts' },
+  PE:    { bg:'bg-clay-light', border:'border-clay',  text:'text-clay', label:'PE (SHAPE)' },
+  EF:    { bg:'bg-gold-light', border:'border-gold',  text:'text-gold', label:'Executive Functioning' },
+  SJ:    { bg:'bg-sage-light', border:'border-gray-400', text:'text-gray-600', label:'Social Justice' },
+  CUSTOM:{ bg:'bg-purple-50',  border:'border-purple-300', text:'text-purple-700', label:'Custom Standards' },
+};
+
+const FW_HEX = {
+  CCSS:'#5A8CB4', NGSS:'#7BA05B', SS:'#C4853A', SEL:'#B47B8B',
+  ISTE:'#5AA0A0', ARTS:'#8B7BB4', PE:'#C4705A', EF:'#B4A05A',
+  SJ:'#888', CUSTOM:'#A090D0'
+};
+
+const STANDARDS_DATA = {
+  CCSS: {
+    '6': [
+      {id:'CCSS.ELA.6.RI.1', text:'Cite textual evidence to support analysis of what the text says explicitly and what is inferred.'},
+      {id:'CCSS.ELA.6.W.1',  text:'Write arguments to support claims with clear reasons and relevant evidence.'},
+      {id:'CCSS.ELA.6.SL.1', text:'Engage effectively in collaborative discussions with diverse partners.'},
+      {id:'CCSS.MATH.6.RP.A.1', text:'Understand the concept of a ratio and use ratio language to describe a ratio relationship.'},
+      {id:'CCSS.MATH.6.NS.C.5', text:'Understand that positive and negative numbers describe quantities having opposite directions or values.'},
+      {id:'CCSS.ELA.6.L.1',  text:'Demonstrate command of the conventions of standard English grammar and usage when writing or speaking.'},
+    ],
+    '7': [
+      {id:'CCSS.ELA.7.RI.6', text:'Determine an author\'s point of view or purpose and analyze how the author distinguishes their position.'},
+      {id:'CCSS.ELA.7.W.2',  text:'Write informative/explanatory texts to examine a topic and convey ideas, concepts, and information.'},
+      {id:'CCSS.MATH.7.RP.A.2', text:'Recognize and represent proportional relationships between quantities.'},
+      {id:'CCSS.MATH.7.G.A.1',  text:'Solve problems involving scale drawings of geometric figures.'},
+      {id:'CCSS.ELA.7.SL.4', text:'Present claims and findings, emphasizing salient points in a focused, coherent manner.'},
+    ],
+    '8': [
+      {id:'CCSS.ELA.8.RI.8', text:'Delineate and evaluate the argument and specific claims in a text.'},
+      {id:'CCSS.ELA.8.W.7',  text:'Conduct short research projects to answer a question, drawing on several sources.'},
+      {id:'CCSS.MATH.8.F.A.1', text:'Understand that a function is a rule that assigns to each input exactly one output.'},
+      {id:'CCSS.MATH.8.SP.A.1', text:'Construct and interpret scatter plots for bivariate measurement data.'},
+    ]
+  },
+  NGSS: {
+    '6': [
+      {id:'NGSS.MS-PS1-1', text:'Develop models to describe the atomic composition of simple molecules and extended structures.'},
+      {id:'NGSS.MS-LS1-1', text:'Conduct an investigation to provide evidence that living things are made of cells.'},
+      {id:'NGSS.MS-ESS2-1', text:'Develop a model to describe the cycling of Earth\'s materials and the flow of energy.'},
+    ],
+    '7': [
+      {id:'NGSS.MS-LS2-1', text:'Analyze and interpret data to provide evidence for the effects of resource availability on organisms.'},
+      {id:'NGSS.MS-PS2-1', text:'Apply Newton\'s Third Law to design a solution to a problem involving the motion of two colliding objects.'},
+      {id:'NGSS.MS-ESS3-3', text:'Apply scientific principles to design a method for monitoring and minimizing a human impact on the environment.'},
+    ],
+    '8': [
+      {id:'NGSS.MS-PS3-1', text:'Construct and interpret graphical displays of data to describe the relationships of kinetic energy to mass.'},
+      {id:'NGSS.MS-LS4-4', text:'Construct an explanation based on evidence that describes how genetic variations of traits increase survival probability.'},
+    ]
+  },
+  SEL: { all: [
+    {id:'SEL.SA.1', text:'Identify and accurately label one\'s own emotions and how they influence behavior.'},
+    {id:'SEL.SM.1', text:'Demonstrate strategies for managing emotions and achieving personal and academic goals.'},
+    {id:'SEL.SA.2', text:'Recognize and understand the thoughts, feelings, and perspectives of others (empathy).'},
+    {id:'SEL.RS.1', text:'Establish and maintain healthy and rewarding relationships with diverse individuals and groups.'},
+    {id:'SEL.DM.1', text:'Apply decision-making skills to deal responsibly with academic and social situations.'},
+    {id:'SEL.SA.3', text:'Develop a sense of purpose and identify personal strengths, challenges, and values.'},
+  ]},
+  EF: { all: [
+    {id:'EF.PLAN.1',     text:'Break a multi-step task into manageable steps and create a plan with realistic timeframes.'},
+    {id:'EF.WM.1',       text:'Hold relevant information in mind while completing a task that requires multiple steps or sources.'},
+    {id:'EF.FLEX.1',     text:'Adjust plans, strategies, or thinking when encountering unexpected challenges or new information.'},
+    {id:'EF.INHIBIT.1',  text:'Pause before responding and consider the consequences of actions before acting.'},
+    {id:'EF.INITIATE.1', text:'Begin tasks independently without excessive prompting or procrastination.'},
+    {id:'EF.ORG.1',      text:'Organize physical and digital materials, manage time, and prioritize tasks effectively.'},
+  ]},
+  ARTS: { all: [
+    {id:'ARTS.VA.CR1',  text:'Generate and conceptualize artistic ideas and work using a variety of creative processes.'},
+    {id:'ARTS.VA.PR4',  text:'Select, analyze, and interpret artistic work for presentation using media, techniques, and processes.'},
+    {id:'ARTS.VA.RE7',  text:'Perceive and analyze artistic work, explaining how visual elements convey meaning.'},
+    {id:'ARTS.VA.CN10', text:'Relate and synthesize knowledge and personal experiences to inspire and inform artistic work.'},
+    {id:'ARTS.TH.CR1',  text:'Apply research from cultural contexts to artistic choices in original theatrical work.'},
+  ]},
+  ISTE: { all: [
+    {id:'ISTE.1.1a', text:'Articulate and set personal learning goals, developing strategies and reflecting on outcomes.'},
+    {id:'ISTE.1.3a', text:'Plan and employ effective research strategies to locate information and other resources.'},
+    {id:'ISTE.1.4a', text:'Know and use a deliberate design process for generating ideas and solving authentic problems.'},
+    {id:'ISTE.1.6a', text:'Choose appropriate platforms and tools for meeting the desired objectives of creation or communication.'},
+    {id:'ISTE.1.7a', text:'Use digital tools to connect with learners from a variety of backgrounds and cultures.'},
+  ]},
+  SS: {
+    '6': [
+      {id:'C3.D2.His.1.6-8', text:'Analyze connections among events and developments in broader historical contexts.'},
+      {id:'C3.D2.Civ.1.6-8', text:'Distinguish the powers and responsibilities of local, state, tribal, national, and international civic institutions.'},
+      {id:'C3.D2.Eco.1.6-8', text:'Explain how economic decisions affect the well-being of individuals, businesses, and society.'},
+    ],
+    '7': [
+      {id:'C3.D2.Geo.1.6-8', text:'Construct maps to represent and explain the spatial patterns of cultural and environmental characteristics.'},
+      {id:'C3.D2.His.5.6-8', text:'Explain how and why perspectives of people have changed over time.'},
+    ],
+    '8': [
+      {id:'C3.D2.Civ.8.6-8', text:'Analyze ideas and principles contained in the founding documents of the U.S. and their relationship to constitutional democracy.'},
+      {id:'C3.D4.7.6-8',     text:'Assess options for individual and collective action to address local, regional, and global problems.'},
+    ]
+  },
+};
+
+const DEMO_TYPES = [
+  {id:'essay',        icon:'✍', label:'Written essay or reflection',         desc:'Students demonstrate understanding through structured writing.'},
+  {id:'presentation', icon:'◉', label:'Presentation or speech',              desc:'Students present to an audience — classmates, parents, or community.'},
+  {id:'prototype',    icon:'◈', label:'Physical project or prototype',        desc:'Students build or design something tangible that shows their learning.'},
+  {id:'performance',  icon:'◇', label:'Performance (play, music, art show)', desc:'Students perform in a public showcase.'},
+  {id:'portfolio',    icon:'□', label:'Portfolio submission',                 desc:'Students compile a collection of work samples with reflections.'},
+  {id:'pitch',        icon:'◎', label:'Community presentation or pitch',      desc:'Students present to a real audience with a real purpose.'},
+  {id:'video',        icon:'▶', label:'Video or digital creation',            desc:'Students create a video, podcast, website, or other digital artifact.'},
+  {id:'service',      icon:'♦', label:'Service project with documentation',   desc:'Students complete a service action and document their impact.'},
+];
+
+const SCORE_LABELS = ['Not yet demonstrated','Beginning','Developing','Meeting','Exceeding'];
+const COMMON_RESOURCES = ['IXL','Khan Academy','Mindset Math','Beast Academy','Prodigy','Newsela','CommonLit','Mystery Science','Flocabulary','BrainPOP'];
+
+// ═══════════════════════════════════════════════════════════════════
+// STEP NAVIGATION
+// ═══════════════════════════════════════════════════════════════════
+const STEPS = [
+  {id:0, label:'Setup',          icon:'⚙'},
+  {id:1, label:'Standards',      icon:'✓'},
+  {id:2, label:'Unit Context',   icon:'◎'},
+  {id:3, label:'Experiences',    icon:'◈'},
+  {id:4, label:'Teaching Plan',  icon:'□'},
+  {id:5, label:'Demonstrations', icon:'◇'},
+  {id:6, label:'Rubric',         icon:'▦'},
+  {id:7, label:'Report',         icon:'↓'},
+];
+
+function renderNav() {
+  const nav = document.getElementById('stepNav');
+  nav.innerHTML = STEPS.map((s,i) => `
+    ${i > 0 ? '<div class="step-line w-4 h-px bg-gray-200"></div>' : ''}
+    <button onclick="goToStep(${s.id})" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium transition-all ${
+      state.currentStep === s.id ? 'bg-sage-light text-sage' :
+      state.completedSteps.includes(s.id) ? 'text-sage hover:bg-sage-light' :
+      'text-gray-300 cursor-default'
+    }">
+      <span class="w-4 h-4 rounded-full border flex items-center justify-center text-[9px] ${
+        state.currentStep === s.id || state.completedSteps.includes(s.id) ? 'bg-sage border-sage text-white' : 'border-current'
+      }">${state.completedSteps.includes(s.id) ? '✓' : s.icon}</span>
+      <span class="hidden xl:inline">${s.label}</span>
+    </button>
+  `).join('');
+}
+
+function goToStep(n) {
+  if (n === 0 || state.completedSteps.includes(n-1) || state.currentStep === n) {
+    state.currentStep = n;
+    render();
+    if (n === 2 && state.chatMessages.length === 0) startContextChat();
+    if (n === 3 && state.expMessages.length === 0) startExpChat();
+    if (n === 6 && state.rubric.length === 0) generateRubric();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+}
+
+function completeStep(n) {
+  if (!state.completedSteps.includes(n)) state.completedSteps.push(n);
+  goToStep(n + 1);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// AI HELPER
+// ═══════════════════════════════════════════════════════════════════
+// ── CLOUDFLARE WORKER URL ──────────────────────────────────────────
+// After deploying your worker, paste your Worker URL here.
+// It will look like: https://cultivate-proxy.YOUR-NAME.workers.dev
+const WORKER_URL = 'https://delicate-term-a784.slrove.workers.dev';
+
+async function callAI(messages, systemPrompt) {
+  try {
+    const res = await fetch(WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages
+      })
+    });
+    const data = await res.json();
+    if (data.error) return `Error: ${data.error.message}`;
+    return data.content?.[0]?.text || 'No response received.';
+  } catch(e) {
+    return `Connection error: ${e.message}. Make sure your Cloudflare Worker is deployed.`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// STANDARDS HELPERS
+// ═══════════════════════════════════════════════════════════════════
+function getStandardsForFW(fw) {
+  const d = STANDARDS_DATA[fw];
+  if (!d) return [];
+  if (d.all) return d.all;
+  const g = state.grades[fw];
+  return g && d[g] ? d[g] : Object.values(d).flat();
+}
+
+function toggleStandard(std) {
+  const idx = state.selectedStandards.findIndex(s => s.id === std.id);
+  if (idx >= 0) state.selectedStandards.splice(idx, 1);
+  else state.selectedStandards.push(std);
+  render();
+}
+
+function isSelected(id) { return state.selectedStandards.some(s => s.id === id); }
+function isTaught(id) { return state.taughtStandards.includes(id); }
+
+function getFWForId(id) {
+  if (id.startsWith('CCSS')) return 'CCSS';
+  if (id.startsWith('NGSS')) return 'NGSS';
+  if (id.startsWith('SEL'))  return 'SEL';
+  if (id.startsWith('EF'))   return 'EF';
+  if (id.startsWith('ARTS')) return 'ARTS';
+  if (id.startsWith('ISTE')) return 'ISTE';
+  if (id.startsWith('C3'))   return 'SS';
+  return 'CUSTOM';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SIDEBAR
+// ═══════════════════════════════════════════════════════════════════
+function updateSidebar() {
+  // Standards
+  const sb = document.getElementById('sidebarStandards');
+  if (state.selectedStandards.length === 0) {
+    sb.innerHTML = '<p class="text-xs text-gray-400 text-center py-4 leading-relaxed">Standards you select will appear here.<br/>Aim for 4–6 for a focused unit.</p>';
+  } else {
+    sb.innerHTML = state.selectedStandards.map(s => {
+      const fw = getFWForId(s.id);
+      const c = FRAMEWORKS[fw] || FRAMEWORKS.CUSTOM;
+      return `<div class="flex items-start gap-2 p-2 rounded-xl mb-1.5 text-xs border ${c.bg} ${c.border}">
+        <div class="flex-1">
+          <div class="font-medium opacity-60 text-[10px] mb-0.5 ${c.text}">${s.id}</div>
+          <div class="${c.text}">${s.text.length > 80 ? s.text.slice(0,80)+'…' : s.text}</div>
+        </div>
+        <button onclick="toggleStandard({id:'${s.id}',text:\`${s.text.replace(/`/g,"'")}\`})" class="opacity-30 hover:opacity-80 text-sm flex-shrink-0">×</button>
+      </div>`;
+    }).join('');
+  }
+
+  // Experiences
+  const sidebarExps = document.getElementById('sidebarExps');
+  const expList = document.getElementById('sidebarExpsList');
+  if (state.chosenExps.length > 0) {
+    sidebarExps.classList.remove('hidden');
+    expList.innerHTML = state.chosenExps.map(e =>
+      `<div class="text-xs py-1.5 border-b border-gray-100 last:border-0">
+        <span class="font-medium">${e.title}</span>
+        <span class="text-gray-400 ml-1 text-[10px]">${e.type}</span>
+      </div>`
+    ).join('');
+  } else sidebarExps.classList.add('hidden');
+
+  // Demos
+  const sidebarDemos = document.getElementById('sidebarDemos');
+  const demoList = document.getElementById('sidebarDemosList');
+  if (state.chosenDemos.length > 0) {
+    sidebarDemos.classList.remove('hidden');
+    demoList.innerHTML = state.chosenDemos.map(id => {
+      const d = DEMO_TYPES.find(x => x.id === id);
+      return `<div class="text-xs py-1 border-b border-gray-100 last:border-0">${d?.icon} ${d?.label}</div>`;
+    }).join('');
+  } else sidebarDemos.classList.add('hidden');
+
+  // Resources
+  const sbr = document.getElementById('sidebarResources');
+  const sbrl = document.getElementById('sidebarResourcesList');
+  if (state.setup.resources.length > 0) {
+    sbr.classList.remove('hidden');
+    sbrl.innerHTML = state.setup.resources.map(r =>
+      `<span class="text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">${r}</span>`
+    ).join('');
+  } else sbr.classList.add('hidden');
+
+  // Progress
+  const totalStds = Object.values(STANDARDS_DATA).reduce((a,fw) => a + (fw.all ? fw.all.length : Object.values(fw).flat().length), 0);
+  const pct = Math.round((state.taughtStandards.length / Math.max(totalStds,1)) * 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('taughtCount').textContent = state.taughtStandards.length + ' taught';
+  document.getElementById('taughtPct').textContent = pct + '%';
+  document.getElementById('sidebarCycleLabel').textContent = `${state.setup.cycle || '1-year'} cycle · ${state.setup.location || 'location not set'}`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// STEP RENDERERS
+// ═══════════════════════════════════════════════════════════════════
+function render() {
+  renderNav();
+  updateSidebar();
+  const content = document.getElementById('stepContent');
+  const renderers = [renderStep0, renderStep1, renderStep2, renderStep3, renderStep4, renderStep5, renderStep6, renderStep7];
+  content.innerHTML = `<div class="fade-in">${renderers[state.currentStep]?.() || ''}</div>`;
+  afterRender();
+}
+
+function card(title, subtitle, body, extra='') {
+  return `<div class="bg-white rounded-2xl border border-gray-100 p-7 shadow-sm ${extra}">
+    <h2 class="serif text-2xl mb-1">${title}</h2>
+    <p class="text-sm text-gray-500 mb-6 leading-relaxed">${subtitle}</p>
+    ${body}
+  </div>`;
+}
+
+function btn(label, onclick, cls='bp', disabled=false) {
+  const base = 'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all';
+  const styles = {
+    bp: 'bg-sage text-white hover:bg-sage-dark active:scale-95',
+    bs: 'border border-gray-200 text-gray-600 hover:bg-gray-50',
+    ba: 'bg-amber-light text-amber border border-amber/20 hover:bg-amber/10',
+  };
+  return `<button onclick="${onclick}" class="${base} ${styles[cls]||styles.bp}" ${disabled?'disabled style="opacity:.45;cursor:default"':''}>${label}</button>`;
+}
+
+function alertBox(msg) {
+  return `<div class="bg-sage-light border border-sage-mid rounded-xl p-3 text-xs text-green-800 mb-5 leading-relaxed">${msg}</div>`;
+}
+
+// ── STEP 0 ──────────────────────────────────────────────────────────
+function renderStep0() {
+  const resources = COMMON_RESOURCES.map(r => {
+    const on = state.setup.resources.includes(r);
+    return `<button onclick="toggleResource('${r}')" class="text-xs px-3 py-1.5 rounded-full border transition-all ${on ? 'bg-sage-light border-sage text-sage' : 'border-gray-200 text-gray-500 hover:border-sage'}">${on?'✓ ':'+ '}${r}</button>`;
+  }).join('');
+
+  return card('Welcome — let\'s get set up',
+    'Tell me about your teaching context. I\'ll remember this so you never have to re-enter it for future units.',
+    `${alertBox('✦ Your information is never stored on a server. Everything lives in a session file you download and re-upload — fully private, fully yours.')}
+    <div class="grid grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">Teaching context</label>
+        <select onchange="state.setup.context=this.value" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage-light">
+          <option value="">Select your context...</option>
+          <option value="microschool" ${state.setup.context==='microschool'?'selected':''}>Microschool educator</option>
+          <option value="homeschool" ${state.setup.context==='homeschool'?'selected':''}>Homeschool parent</option>
+          <option value="small-school" ${state.setup.context==='small-school'?'selected':''}>Small / alternative school</option>
+          <option value="traditional" ${state.setup.context==='traditional'?'selected':''}>Traditional classroom</option>
+          <option value="other" ${state.setup.context==='other'?'selected':''}>Other</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">Standards cycle</label>
+        <select onchange="state.setup.cycle=this.value" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage-light">
+          <option value="1-year" ${state.setup.cycle==='1-year'?'selected':''}>1-year cycle</option>
+          <option value="3-year" ${state.setup.cycle==='3-year'?'selected':''}>3-year cycle</option>
+        </select>
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">Your location (city or region)</label>
+      <input type="text" placeholder="e.g. Denver, CO" value="${state.setup.location}" oninput="state.setup.location=this.value" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage-light"/>
+      <p class="text-xs text-gray-400 mt-1">Used to suggest local community experiences — never shared.</p>
+    </div>
+    <div class="mb-6">
+      <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">Curriculum resources & subscriptions</label>
+      <div class="flex gap-2 mb-2">
+        <input type="text" id="resInput" placeholder="Add a custom resource..." class="flex-1 border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-sage" onkeydown="if(event.key==='Enter')addCustomResource()"/>
+        <button onclick="addCustomResource()" class="bg-sage text-white px-4 rounded-xl text-sm font-medium hover:bg-sage-dark">Add</button>
+      </div>
+      <div class="flex flex-wrap gap-2">${resources}</div>
+    </div>
+    <div class="flex justify-end">
+      ${btn('Save & continue →', "saveSetup()")}
+    </div>`
+  );
+}
+
+// ── STEP 1 ──────────────────────────────────────────────────────────
+function renderStep1() {
+  const fwChips = Object.entries(FRAMEWORKS).map(([fw, c]) => {
+    const on = state.activeFW.includes(fw);
+    return `<button onclick="toggleFW('${fw}')" class="text-xs px-3 py-1.5 rounded-full border font-medium transition-all ${on ? `${c.bg} ${c.border} ${c.text}` : 'border-gray-200 text-gray-500 hover:border-gray-300'}">${on?'✓ ':''}${c.label}</button>`;
+  }).join('');
+
+  let standardsHTML = '';
+  if (state.activeFW.length === 0) {
+    standardsHTML = '<p class="text-center text-sm text-gray-400 py-8">Select one or more frameworks above to browse standards.</p>';
+  } else {
+    standardsHTML = state.activeFW.map(fw => {
+      const c = FRAMEWORKS[fw];
+      const hasGrades = STANDARDS_DATA[fw] && !STANDARDS_DATA[fw].all;
+      const gradeOpts = hasGrades ? Object.keys(STANDARDS_DATA[fw]).map(g => `<option value="${g}" ${state.grades[fw]===g?'selected':''}>${g}th grade</option>`).join('') : '';
+      const stds = getStandardsForFW(fw);
+      const active = stds.filter(s => !isTaught(s.id));
+      const taught = stds.filter(s => isTaught(s.id));
+      const selCount = state.selectedStandards.filter(s => s.id.startsWith(getFWForId(stds[0]?.id||'')===fw?stds[0]?.id?.split('.')[0]||fw:fw)).length;
+
+      const rows = (list, gray) => list.map(s => `
+        <div onclick='toggleStandard(${JSON.stringify(s)})' class="flex items-start gap-2.5 py-2 px-1.5 border-b border-gray-50 cursor-pointer hover:bg-gray-50 rounded-lg transition-colors ${gray?'opacity-40':''}">
+          <div class="w-3.5 h-3.5 rounded border-[1.5px] flex-shrink-0 mt-0.5 flex items-center justify-center transition-all ${isSelected(s.id) ? 'bg-sage border-sage' : 'border-gray-300'}">
+            ${isSelected(s.id) ? '<span style="color:white;font-size:8px">✓</span>' : ''}
+          </div>
+          <div class="text-[10px] text-gray-400 flex-shrink-0 pt-0.5 w-24">${s.id}</div>
+          <div class="text-xs text-gray-700 leading-relaxed ${gray?'line-through':''}">${s.text}</div>
+        </div>`).join('');
+
+      return `<div class="mb-6">
+        <div class="flex items-center justify-between py-2 border-b border-gray-100 mb-2">
+          <div class="flex items-center gap-2 text-sm font-medium ${c.text}">
+            <span class="w-2 h-2 rounded-sm inline-block" style="background:${FW_HEX[fw]}"></span>
+            ${c.label}
+            ${selCount > 0 ? `<span class="bg-sage text-white text-[10px] px-2 py-0.5 rounded-full">${selCount}</span>` : ''}
+          </div>
+          ${hasGrades ? `<select onchange="state.grades['${fw}']=this.value;render()" class="text-xs border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:border-sage"><option value="">All grades</option>${gradeOpts}</select>` : ''}
+        </div>
+        ${rows(active, false)}
+        ${taught.length > 0 ? `<p class="text-[10px] text-gray-400 uppercase tracking-wider py-2">Already taught</p>${rows(taught, true)}` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  const selCount = state.selectedStandards.length;
+  return card('Choose your standards',
+    'Select frameworks and check off the standards for this unit. Mix grade levels freely — that\'s a feature, not a bug.',
+    `<div class="flex flex-wrap gap-2 mb-6">${fwChips}</div>
+    ${state.activeFW.length > 0 ? `<div class="relative mb-4">
+      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">⌕</span>
+      <input type="text" placeholder="Search standards..." oninput="filterStandards(this.value)" class="w-full border border-gray-200 rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:border-sage"/>
+    </div>` : ''}
+    <div id="standardsList">${standardsHTML}</div>
+    ${selCount > 0 ? `<div class="flex items-center justify-between mt-5 pt-4 border-t border-gray-100">
+      <p class="text-sm text-gray-500">${selCount} selected${selCount > 6 ? ' <span class="text-amber ml-2">⚠ Consider narrowing to 4–6</span>' : ''}</p>
+      ${btn('Continue →', 'completeStep(1)')}
+    </div>` : ''}`
+  );
+}
+
+// ── STEP 2 ──────────────────────────────────────────────────────────
+function renderStep2() {
+  return card('Tell me about this unit',
+    'I\'ll ask a few questions to understand your students and goals — then we\'ll design real-world experiences together.',
+    `<div id="chatContainer" class="space-y-0 mb-4">${renderChatMessages(state.chatMessages)}</div>
+    ${state.chatMessages.length === 0 ? '<div class="text-center py-8 text-sm text-gray-400"><span class="typing"><span></span><span></span><span></span></span></div>' : ''}
+    <div id="ctxReady" class="${state.chatMessages.some(m=>m.content?.includes('[READY_FOR_EXPERIENCES]'))?'':'hidden'} text-right mb-3">
+      <p class="text-xs text-sage mb-2">✓ Context captured — ready to design experiences!</p>
+      ${btn('Design experiences →', 'completeStep(2)')}
+    </div>
+    <div class="flex gap-2 mt-4 pt-4 border-t border-gray-100">
+      <input id="chatInput" type="text" placeholder="Type your response..." class="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-sage" onkeydown="if(event.key==='Enter')sendCtxMsg()"/>
+      ${btn('Send', 'sendCtxMsg()', 'bp')}
+    </div>`
+  );
+}
+
+// ── STEP 3 ──────────────────────────────────────────────────────────
+function renderStep3() {
+  const expCards = state.expMessages.flatMap(m => m.cards || []);
+  return card('Experience design',
+    'Real-world experiences to anchor your unit. Select up to 3, or ask me to refine.',
+    `<div id="expChatContainer" class="space-y-0 mb-4">${renderChatMessages(state.expMessages)}</div>
+    ${state.expMessages.length === 0 ? '<div class="text-center py-8"><span class="typing"><span></span><span></span><span></span></span></div>' : ''}
+    <div class="flex gap-2 mt-4 pt-4 border-t border-gray-100">
+      <input id="expInput" type="text" placeholder="Ask for different ideas, adjust for budget or needs..." class="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-sage" onkeydown="if(event.key==='Enter')sendExpMsg()"/>
+      ${btn('Send', 'sendExpMsg()', 'bp')}
+    </div>
+    ${state.chosenExps.length > 0 ? `<div class="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+      <p class="text-sm text-gray-500">${state.chosenExps.length} experience${state.chosenExps.length!==1?'s':''} selected</p>
+      ${btn('Continue to teaching plan →', 'completeStep(3)')}
+    </div>` : ''}`
+  );
+}
+
+// ── STEP 4 ──────────────────────────────────────────────────────────
+function renderStep4() {
+  const plannedCount = Object.keys(state.teachPlan).filter(k => state.teachPlan[k]).length;
+  const stdCards = state.selectedStandards.map(s => {
+    const fw = getFWForId(s.id);
+    const c = FRAMEWORKS[fw] || FRAMEWORKS.CUSTOM;
+    const hasPlan = !!state.teachPlan[s.id];
+    return `<details class="border border-gray-100 rounded-2xl mb-3 overflow-hidden">
+      <summary class="flex items-center gap-3 p-4 cursor-pointer hover:bg-gray-50 transition-colors list-none">
+        <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center text-[9px] flex-shrink-0 ${hasPlan ? 'bg-sage border-sage text-white' : `${c.border} ${c.text}`}">${hasPlan?'✓':'○'}</div>
+        <div class="flex-1">
+          <div class="text-[10px] font-medium mb-0.5 ${c.text}">${s.id}</div>
+          <div class="text-xs text-gray-700">${s.text}</div>
+        </div>
+        <span class="text-gray-300 text-xs">▼</span>
+      </summary>
+      <div class="px-4 pb-4 border-t border-gray-100 pt-3">
+        <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">How will you teach this standard?</label>
+        <textarea onchange="state.teachPlan['${s.id}']=this.value;updateSidebar()" placeholder="Describe your approach, specific lessons, or curriculum resources you'll use..." class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-xs resize-none focus:outline-none focus:border-sage h-20">${state.teachPlan[s.id]||''}</textarea>
+        ${state.aiSuggestions[s.id]
+          ? `<div class="bg-gray-50 rounded-xl p-3 mt-2 text-xs text-gray-600 leading-relaxed"><strong class="text-gray-800">✦ Suggestions:</strong> ${state.aiSuggestions[s.id]}</div>`
+          : `<button onclick="getTeachSuggestion('${s.id}','${s.text.replace(/'/g,"&#39;")}')" id="suggBtn_${s.id}" class="mt-2 text-xs border border-gray-200 text-gray-500 px-3 py-1.5 rounded-lg hover:border-sage hover:text-sage transition-colors">✦ Get AI resource suggestions</button>`
+        }
+      </div>
+    </details>`;
+  }).join('');
+
+  return card('Teaching plan',
+    'For each standard, note how you plan to teach it. Use AI suggestions for inspiration — but every decision is yours.',
+    `${stdCards}
+    <div class="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+      <p class="text-sm text-gray-500">${plannedCount} of ${state.selectedStandards.length} planned</p>
+      ${btn('Continue to demonstrations →', 'completeStep(4)')}
+    </div>`
+  );
+}
+
+// ── STEP 5 ──────────────────────────────────────────────────────────
+function renderStep5() {
+  const cards = DEMO_TYPES.map(d => {
+    const on = state.chosenDemos.includes(d.id);
+    return `<div onclick="toggleDemo('${d.id}')" class="flex items-start gap-3 p-4 border rounded-2xl mb-3 cursor-pointer transition-all ${on ? 'border-sage bg-sage-light border-2' : 'border-gray-100 hover:border-sage hover:bg-sage-light/30'}">
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center text-lg flex-shrink-0 ${on ? 'bg-sage text-white' : 'bg-sage-light text-sage'}">${d.icon}</div>
+      <div class="flex-1">
+        <div class="text-sm font-medium mb-1 flex items-center gap-2">${d.label}${on ? '<span class="text-[10px] bg-sage text-white px-2 py-0.5 rounded-full">Selected</span>' : ''}</div>
+        <div class="text-xs text-gray-500 leading-relaxed">${d.desc}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  return card('Demonstrations of understanding',
+    'How will students show what they\'ve learned? Choose one or more — multiple options allow for differentiation.',
+    `${cards}
+    ${state.chosenDemos.length > 0 ? `<div class="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+      <p class="text-sm text-gray-500">${state.chosenDemos.length} demonstration${state.chosenDemos.length!==1?'s':''} selected</p>
+      ${btn('Generate rubric →', 'completeStep(5)')}
+    </div>` : ''}`
+  );
+}
+
+// ── STEP 6 ──────────────────────────────────────────────────────────
+function renderStep6() {
+  if (state.rubric.length === 0) {
+    return card('Rubric', 'Building your standards-aligned rubric...', `
+      <div class="text-center py-12 text-gray-400">
+        <div class="typing justify-center flex mb-4"><span></span><span></span><span></span></div>
+        <p class="text-sm">Generating rubric from your standards and demonstrations...</p>
+      </div>`);
+  }
+
+  const tableRows = state.rubric.map(r => `
+    <tr class="border-b border-gray-100">
+      <td class="p-3 align-top"><div class="text-[10px] font-medium text-sage">${r.standardId}</div></td>
+      <td class="p-3 align-top text-xs italic text-gray-500">${r.criteria}</td>
+      ${SCORE_LABELS.map((_,i) => `<td class="p-3 align-top text-xs text-gray-600 rubric-cell">${r.levels[String(i+1)]||''}</td>`).join('')}
+    </tr>`).join('');
+
+  return card('Rubric',
+    'A standards-aligned rubric built from your selected demonstrations and real-world context.',
+    `<div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="bg-sage-light">
+            <th class="p-3 text-sage font-medium rounded-tl-lg">Standard</th>
+            <th class="p-3 text-sage font-medium">Criteria</th>
+            ${SCORE_LABELS.map((l,i) => `<th class="p-3 text-sage font-medium">${i+1} — ${l}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>${tableRows}</tbody>
+      </table>
+    </div>
+    <div class="mt-4 pt-4 border-t border-gray-100 flex justify-between items-center">
+      <p class="text-xs text-gray-400">✦ An observation/participation section will appear for each student in the report.</p>
+      ${btn('Continue to report →', 'completeStep(6)')}
+    </div>`
+  );
+}
+
+// ── STEP 7 ──────────────────────────────────────────────────────────
+function renderStep7() {
+  const stuAccordions = state.students.map((stu, si) => {
+    const scoreCount = Object.keys(stu.scores).length;
+    const scoreRows = state.rubric.map(r => `
+      <div class="mb-3 pb-3 border-b border-gray-100 last:border-0">
+        <div class="text-xs font-medium mb-0.5">${r.standardId}</div>
+        <div class="text-[10px] text-gray-400 italic mb-1.5">${r.criteria}</div>
+        <select onchange="updateStudentScore(${si},'${r.standardId}',this.value)" class="text-xs border border-gray-200 rounded-lg px-2 py-1.5 w-full focus:outline-none focus:border-sage">
+          <option value="">Select score...</option>
+          ${SCORE_LABELS.map((l,i) => `<option value="${i+1}" ${stu.scores[r.standardId]==String(i+1)?'selected':''}>${i+1} — ${l}</option>`).join('')}
+        </select>
+      </div>`).join('');
+
+    return `<details class="border border-gray-100 rounded-2xl mb-3 overflow-hidden">
+      <summary class="flex items-center gap-3 p-4 bg-gray-50 cursor-pointer hover:bg-gray-100 transition-colors">
+        <div class="w-8 h-8 rounded-full bg-sage-light text-sage flex items-center justify-center text-sm font-medium">${stu.name.charAt(0).toUpperCase()}</div>
+        <div class="flex-1 text-sm font-medium">${stu.name}</div>
+        <div class="text-xs text-gray-400">${scoreCount} of ${state.rubric.length} scored</div>
+      </summary>
+      <div class="p-4">
+        <div class="mb-4">${scoreRows}</div>
+        <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">Anecdotal notes & observations</label>
+        <textarea onchange="updateStudentNotes(${si},this.value)" placeholder="Observation notes, anecdotal evidence, or leave blank to hand-write after printing..." class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs h-20 resize-none focus:outline-none focus:border-sage">${stu.notes||''}</textarea>
+      </div>
+    </details>`;
+  }).join('');
+
+  return card('Unit report',
+    'Fill in scores and notes for each student, then export your portfolio-ready PDF.',
+    `<div class="grid grid-cols-2 gap-4 mb-5">
+      <div>
+        <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">Unit title</label>
+        <input type="text" placeholder="e.g. Community & Fractions: A Baking Unit" value="${state.unitTitle}" oninput="state.unitTitle=this.value" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-sage"/>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">Date</label>
+        <input type="date" value="${state.unitDate}" onchange="state.unitDate=this.value" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-sage"/>
+      </div>
+    </div>
+    <div class="mb-5">
+      <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">Students</label>
+      <div class="flex gap-2 mb-3">
+        <input id="stuInput" type="text" placeholder="Add student name..." class="flex-1 border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-sage" onkeydown="if(event.key==='Enter')addStudent()"/>
+        <button onclick="addStudent()" class="bg-sage text-white px-4 rounded-xl text-sm font-medium hover:bg-sage-dark">Add</button>
+      </div>
+      ${stuAccordions}
+    </div>
+    ${state.reportExported ? `<div class="bg-sage-light border border-sage-mid rounded-2xl p-5 text-center mb-4">
+      <div class="text-3xl mb-2">✦</div>
+      <div class="serif text-xl text-sage mb-1">Unit complete!</div>
+      <p class="text-sm text-gray-500">Your PDF has been downloaded. These standards are now marked as taught in your tracker.</p>
+    </div>` : ''}
+    <div class="flex items-center justify-between pt-4 border-t border-gray-100">
+      <p class="text-xs text-gray-400">${state.selectedStandards.length} standards · ${state.chosenExps.length} experiences · ${state.chosenDemos.length} demonstration${state.chosenDemos.length!==1?'s':''}</p>
+      ${btn('↓ Export PDF report', 'exportPDF()')}
+    </div>`
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CHAT RENDERING
+// ═══════════════════════════════════════════════════════════════════
+function renderChatMessages(msgs) {
+  return msgs.map(m => {
+    const isAI = m.role === 'assistant';
+    const cleanContent = (m.content || '').replace('[READY_FOR_EXPERIENCES]', '').trim();
+    const paragraphs = cleanContent.split('\n').filter(Boolean).map(p => `<p class="mb-1.5 last:mb-0">${p}</p>`).join('');
+
+    let expCardsHTML = '';
+    if (m.cards && m.cards.length > 0) {
+      expCardsHTML = `<div class="mt-3 space-y-2">${m.cards.map(e => {
+        const on = state.chosenExps.some(x => x.id === e.id);
+        return `<div onclick='toggleExp(${JSON.stringify(e)})' class="border rounded-xl p-3 cursor-pointer transition-all ${on ? 'border-sage bg-sage-light border-[1.5px]' : 'border-gray-200 hover:border-sage hover:bg-sage-light/30'}">
+          <div class="flex items-center gap-2 mb-1">
+            ${on ? '<span class="text-sage text-xs">✓</span>' : ''}
+            <span class="text-sm font-medium">${e.title}</span>
+            <span class="text-[10px] bg-sage-light text-sage px-2 py-0.5 rounded-full">${e.type}</span>
+          </div>
+          <p class="text-xs text-gray-500 leading-relaxed">${e.description}</p>
+          <p class="text-[10px] text-gray-400 mt-1">Aligns to: ${e.alignment}</p>
+        </div>`;
+      }).join('')}</div>`;
+    }
+
+    return `<div class="flex gap-3 py-4 border-b border-gray-50 last:border-0">
+      <div class="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-medium mt-0.5 ${isAI ? 'bg-sage-light text-sage border border-sage-mid' : 'bg-gray-100 text-gray-500'}">
+        ${isAI ? '✦' : 'You'}
+      </div>
+      <div class="flex-1">
+        <p class="text-[10px] font-medium uppercase tracking-wider text-gray-400 mb-2">${isAI ? 'Your planning guide' : 'You'}</p>
+        <div class="text-sm text-gray-700 leading-relaxed">${paragraphs}${expCardsHTML}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CHAT LOGIC
+// ═══════════════════════════════════════════════════════════════════
+function ctxSystemPrompt() {
+  return `You are a warm, knowledgeable curriculum planning guide for solo educators — microschool teachers, homeschool parents, small school instructors. You feel like a brilliant teacher friend who loves curriculum design.
+
+TEACHER: ${state.setup.context}, ${state.setup.location}, ${state.setup.cycle}. Resources: ${state.setup.resources.join(', ') || 'not specified'}.
+STANDARDS: ${state.selectedStandards.map(s => s.id + ': ' + s.text).join(' | ')}
+
+Gather through natural conversation: unit length, student interests, student-specific needs (IEPs/sensory/accommodations), low-tech preference, budget (low/medium/large), any overarching theme. Ask 1-2 questions at a time. Be warm and specific — reference ${state.setup.location} when helpful. When you have enough info, summarize warmly and end with [READY_FOR_EXPERIENCES] on its own line.`;
+}
+
+function expSystemPrompt() {
+  const ctxSummary = state.chatMessages.map(m => (m.role==='assistant'?'Guide':'Teacher') + ': ' + m.content).join('\n');
+  return `You are a warm curriculum planning guide who suggests real-world, community-based learning experiences for solo educators.
+
+TEACHER: ${state.setup.location}, resources: ${state.setup.resources.join(', ') || 'general internet'}.
+STANDARDS: ${state.selectedStandards.map(s => s.id + ': ' + s.text).join(' | ')}
+UNIT CONTEXT: ${ctxSummary}
+
+Suggest 3-4 specific, realistic, locally-grounded experiences. For each one use this EXACT format:
+
+EXPERIENCE:
+Title: [short title]
+Type: [field trip / service learning / guest speaker / community project / volunteer / project challenge]
+Description: [2-3 sentences describing the experience and how it connects to the standards]
+Standards alignment: [2-3 standard IDs from the selected list]
+END_EXPERIENCE
+
+Be specific about ${state.setup.location} — name actual types of businesses, parks, organizations, or places. After the experiences, invite the teacher to ask for adjustments.`;
+}
+
+function parseExpResponse(raw) {
+  const cards = [];
+  const re = /EXPERIENCE:\s*Title:\s*(.+?)\s*Type:\s*(.+?)\s*Description:\s*([\s\S]+?)\s*Standards alignment:\s*(.+?)\s*END_EXPERIENCE/g;
+  let m;
+  while ((m = re.exec(raw)) !== null) {
+    cards.push({ id: Date.now() + Math.random(), title: m[1].trim(), type: m[2].trim(), description: m[3].trim(), alignment: m[4].trim() });
+  }
+  const text = raw.replace(re, '').replace(/EXPERIENCE:|END_EXPERIENCE/g, '').trim();
+  return { text, cards };
+}
+
+async function startContextChat() {
+  addTypingIndicator('chatContainer');
+  const reply = await callAI([{role:'user', content:'Please start by asking about my unit.'}], ctxSystemPrompt());
+  removeTypingIndicator('chatContainer');
+  state.chatMessages.push({role:'assistant', content:reply});
+  render();
+}
+
+async function sendCtxMsg() {
+  const input = document.getElementById('chatInput');
+  const txt = input?.value?.trim();
+  if (!txt) return;
+  state.chatMessages.push({role:'user', content:txt});
+  input.value = '';
+  render();
+  addTypingIndicator('chatContainer');
+  const reply = await callAI(state.chatMessages, ctxSystemPrompt());
+  removeTypingIndicator('chatContainer');
+  state.chatMessages.push({role:'assistant', content:reply});
+  render();
+}
+
+async function startExpChat() {
+  addTypingIndicator('expChatContainer');
+  const reply = await callAI([{role:'user', content:'Please suggest real-world experiences for my unit.'}], expSystemPrompt());
+  removeTypingIndicator('expChatContainer');
+  const {text, cards} = parseExpResponse(reply);
+  state.expMessages.push({role:'assistant', content:text, cards});
+  render();
+}
+
+async function sendExpMsg() {
+  const input = document.getElementById('expInput');
+  const txt = input?.value?.trim();
+  if (!txt) return;
+  state.expMessages.push({role:'user', content:txt});
+  input.value = '';
+  render();
+  addTypingIndicator('expChatContainer');
+  const apiMsgs = state.expMessages.filter(m => m.role).map(m => ({role:m.role, content:m.content}));
+  const reply = await callAI(apiMsgs, expSystemPrompt());
+  removeTypingIndicator('expChatContainer');
+  const {text, cards} = parseExpResponse(reply);
+  state.expMessages.push({role:'assistant', content:text, cards});
+  render();
+}
+
+async function getTeachSuggestion(stdId, stdText) {
+  const btn = document.getElementById('suggBtn_' + stdId);
+  if (btn) btn.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+  const sys = `You are a practical curriculum resource advisor for solo educators. Give 3-4 specific suggestions for teaching this standard. Teacher has: ${state.setup.resources.join(', ') || 'general resources'}. Location: ${state.setup.location}. Chosen experiences: ${state.chosenExps.map(e=>e.title).join(', ') || 'not yet chosen'}. Be specific (e.g. "IXL Grade 6 Ratios section" not just "IXL"). Include a book recommendation for literacy standards. Keep to 4-5 sentences — friendly and practical.`;
+  const reply = await callAI([{role:'user', content:`Standard: ${stdId} — ${stdText}\nSuggest specific teaching resources and approaches.`}], sys);
+  state.aiSuggestions[stdId] = reply;
+  render();
+}
+
+async function generateRubric() {
+  const sys = `You are a standards-aligned rubric generator. Return ONLY valid JSON — no markdown, no explanation, no code fences. Format exactly:
+[{"standardId":"...","standardText":"...","criteria":"...","levels":{"1":"...","2":"...","3":"...","4":"...","5":"..."}}]
+Level meanings: 1=Not yet demonstrated, 2=Beginning, 3=Developing, 4=Meeting, 5=Exceeding. Each level: 1-2 sentences specific to the standard.`;
+  const reply = await callAI([{role:'user', content:`Standards: ${state.selectedStandards.map(s => s.id+': '+s.text).join('; ')}\nDemonstrations: ${state.chosenDemos.join(', ')}\nContext: ${state.chosenExps.map(e=>e.title).join(', ')||'community-based learning'}\nGenerate the JSON rubric.`}], sys);
+  try {
+    const cleaned = reply.replace(/```json|```/g, '').trim();
+    state.rubric = JSON.parse(cleaned);
+  } catch {
+    state.rubric = state.selectedStandards.map(s => ({
+      standardId: s.id, standardText: s.text,
+      criteria: 'Demonstrates understanding of: ' + s.text,
+      levels: {
+        '1': 'No evidence of understanding yet.',
+        '2': 'Beginning to show understanding with significant support.',
+        '3': 'Shows partial understanding with some independence.',
+        '4': 'Demonstrates solid understanding and applies it appropriately.',
+        '5': 'Demonstrates deep understanding and can extend or apply in novel contexts.'
+      }
+    }));
+  }
+  render();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TYPING INDICATOR
+// ═══════════════════════════════════════════════════════════════════
+function addTypingIndicator(containerId) {
+  const c = document.getElementById(containerId);
+  if (!c) return;
+  const div = document.createElement('div');
+  div.id = 'typingIndicator';
+  div.className = 'flex gap-3 py-4';
+  div.innerHTML = `<div class="w-7 h-7 rounded-full bg-sage-light text-sage border border-sage-mid flex items-center justify-center text-xs">✦</div>
+    <div class="flex-1 pt-1"><p class="text-[10px] font-medium uppercase tracking-wider text-gray-400 mb-2">Your planning guide</p>
+    <div class="typing"><span></span><span></span><span></span></div></div>`;
+  c.appendChild(div);
+  div.scrollIntoView({behavior:'smooth'});
+}
+
+function removeTypingIndicator(containerId) {
+  document.getElementById('typingIndicator')?.remove();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// EVENT HANDLERS
+// ═══════════════════════════════════════════════════════════════════
+function toggleResource(r) {
+  const idx = state.setup.resources.indexOf(r);
+  if (idx >= 0) state.setup.resources.splice(idx, 1);
+  else state.setup.resources.push(r);
+  render();
+}
+
+function addCustomResource() {
+  const inp = document.getElementById('resInput');
+  const val = inp?.value?.trim();
+  if (val && !state.setup.resources.includes(val)) { state.setup.resources.push(val); inp.value = ''; render(); }
+}
+
+function saveSetup() {
+  if (!state.setup.context || !state.setup.location) { alert('Please fill in your teaching context and location.'); return; }
+  completeStep(0);
+}
+
+function toggleFW(fw) {
+  const idx = state.activeFW.indexOf(fw);
+  if (idx >= 0) state.activeFW.splice(idx, 1);
+  else state.activeFW.push(fw);
+  render();
+}
+
+function filterStandards(q) {
+  const rows = document.querySelectorAll('#standardsList [data-std]');
+  rows.forEach(r => { r.style.display = r.dataset.std?.toLowerCase().includes(q.toLowerCase()) || !q ? '' : 'none'; });
+}
+
+function toggleExp(exp) {
+  const idx = state.chosenExps.findIndex(e => e.id === exp.id);
+  if (idx >= 0) state.chosenExps.splice(idx, 1);
+  else if (state.chosenExps.length < 3) state.chosenExps.push(exp);
+  render();
+}
+
+function toggleDemo(id) {
+  const idx = state.chosenDemos.indexOf(id);
+  if (idx >= 0) state.chosenDemos.splice(idx, 1);
+  else state.chosenDemos.push(id);
+  render();
+}
+
+function updateStudentScore(si, stdId, val) {
+  state.students[si].scores[stdId] = val;
+  updateSidebar();
+}
+
+function updateStudentNotes(si, val) {
+  state.students[si].notes = val;
+}
+
+function addStudent() {
+  const inp = document.getElementById('stuInput');
+  const name = inp?.value?.trim();
+  if (name) { state.students.push({name, scores:{}, notes:''}); inp.value = ''; render(); }
+}
+
+function unitRoulette() {
+  alert('✦ Unit Roulette\n\nThis feature is coming soon! It will randomly assemble untaught standards into a quick unit skeleton — perfect for end-of-year catch-up or low-energy planning days.');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PDF EXPORT
+// ═══════════════════════════════════════════════════════════════════
+function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'letter' });
+  const pw = doc.internal.pageSize.getWidth();
+  const ph = doc.internal.pageSize.getHeight();
+  const ml = 18, mr = pw - 18;
+  let y = 20;
+
+  const newPage = () => { doc.addPage(); y = 20; };
+  const check = (h=15) => { if (y + h > ph - 15) newPage(); };
+  const wrap = (txt, x=ml, maxW=pw-36) => {
+    const lines = doc.splitTextToSize(txt, maxW - (x - ml));
+    lines.forEach(l => { check(5); doc.text(l, x, y); y += 5; });
+  };
+
+  // Header bar
+  doc.setFillColor(238, 245, 232);
+  doc.rect(0, 0, pw, 14, 'F');
+  doc.setTextColor(123, 160, 91); doc.setFont('helvetica','bold'); doc.setFontSize(11);
+  doc.text('Cultivate — Unit Planner', ml, 9);
+  doc.setTextColor(160, 160, 160); doc.setFont('helvetica','normal'); doc.setFontSize(8);
+  doc.text('Generated ' + new Date().toLocaleDateString(), mr, 9, {align:'right'});
+
+  // Title
+  y = 26;
+  doc.setTextColor(123, 160, 91); doc.setFont('helvetica','bold'); doc.setFontSize(22);
+  doc.text(state.unitTitle || 'Untitled Unit', ml, y); y += 9;
+  doc.setTextColor(120,120,120); doc.setFont('helvetica','normal'); doc.setFontSize(9);
+  doc.text(`${state.unitDate}  ·  ${state.setup.context}  ·  ${state.setup.location}  ·  ${state.setup.cycle} cycle`, ml, y); y += 6;
+  doc.setDrawColor(123,160,91); doc.setLineWidth(0.6); doc.line(ml, y, mr, y); y += 8;
+
+  const sectionHead = (title) => {
+    check(12);
+    doc.setTextColor(100,100,100); doc.setFont('helvetica','bold'); doc.setFontSize(8);
+    doc.text(title.toUpperCase(), ml, y); y += 1.5;
+    doc.setDrawColor(210,210,210); doc.setLineWidth(0.3); doc.line(ml, y, mr, y); y += 6;
+    doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(40,40,40);
+  };
+
+  // Standards
+  sectionHead('Standards Addressed');
+  state.selectedStandards.forEach(s => {
+    check(10);
+    doc.setFont('helvetica','bold'); doc.text(s.id, ml, y);
+    doc.setFont('helvetica','normal');
+    const lines = doc.splitTextToSize(s.text, pw - ml - 18 - 35);
+    doc.text(lines, ml + 35, y); y += lines.length * 5 + 2;
+  });
+  y += 3;
+
+  // Experiences
+  if (state.chosenExps.length > 0) {
+    sectionHead('Community Experiences & Real-World Connections');
+    state.chosenExps.forEach(e => {
+      check(14); doc.setFont('helvetica','bold');
+      doc.text(`${e.title} (${e.type})`, ml, y); y += 5;
+      doc.setFont('helvetica','normal'); wrap(e.description, ml + 3); y += 2;
+    });
+    y += 3;
+  }
+
+  // Demos
+  if (state.chosenDemos.length > 0) {
+    sectionHead('Demonstrations of Understanding');
+    const demoLabels = state.chosenDemos.map(id => DEMO_TYPES.find(d => d.id===id)?.label || id);
+    wrap(demoLabels.join(', '), ml); y += 5;
+  }
+
+  // Teaching plan
+  sectionHead('Teaching Plan');
+  state.selectedStandards.forEach(s => {
+    check(12); doc.setFont('helvetica','bold'); doc.text(s.id, ml, y); y += 5;
+    doc.setFont('helvetica','normal');
+    if (state.teachPlan[s.id]) wrap(state.teachPlan[s.id], ml+4);
+    else { doc.setTextColor(160,160,160); wrap('(No notes recorded)', ml+4); doc.setTextColor(40,40,40); }
+    y += 3;
+  });
+  y += 2;
+
+  // Rubric
+  if (state.rubric.length > 0) {
+    sectionHead('Assessment Rubric');
+    state.rubric.forEach(r => {
+      check(38); doc.setFont('helvetica','bold'); doc.text(r.standardId, ml, y); y += 5;
+      doc.setFont('helvetica','italic'); doc.text(r.criteria, ml+2, y); y += 6;
+      doc.setFont('helvetica','normal');
+      SCORE_LABELS.forEach((lbl, i) => {
+        check(10);
+        doc.setFont('helvetica','bold'); doc.text(`${i+1} — ${lbl}:`, ml+2, y);
+        doc.setFont('helvetica','normal');
+        const lines = doc.splitTextToSize(r.levels[String(i+1)]||'', pw - ml - 18 - 45);
+        doc.text(lines, ml + 50, y); y += Math.max(lines.length * 5, 6);
+      });
+      y += 4;
+    });
+  }
+
+  // Student sections
+  state.students.forEach(stu => {
+    newPage();
+    doc.setFillColor(238,245,232); doc.rect(ml-3, y-6, pw-ml*2+6, 14, 'F');
+    doc.setTextColor(123,160,91); doc.setFont('helvetica','bold'); doc.setFontSize(14);
+    doc.text(stu.name, ml, y+3); y += 14;
+    doc.setTextColor(40,40,40); doc.setFontSize(9.5);
+    state.rubric.forEach(r => {
+      check(22); doc.setFont('helvetica','bold'); doc.text(r.standardId + ': ' + r.criteria, ml, y); y += 5;
+      doc.setFont('helvetica','normal');
+      const score = stu.scores[r.standardId];
+      doc.text(score ? `Score: ${score} — ${SCORE_LABELS[score-1]}` : 'Score: ___', ml+4, y); y += 5;
+      doc.text('Feedback: ' + (stu.scores[r.standardId] ? '' : '________________________________________'), ml+4, y); y += 7;
+    });
+    check(30); doc.setFont('helvetica','bold'); doc.text('Anecdotal Notes & Observations:', ml, y); y += 6;
+    if (stu.notes) { doc.setFont('helvetica','normal'); wrap(stu.notes, ml+4); }
+    else { doc.setFont('helvetica','normal'); doc.setTextColor(180,180,180); for(let i=0;i<5;i++){doc.line(ml,y,mr,y);y+=7;} doc.setTextColor(40,40,40); }
+  });
+
+  doc.save((state.unitTitle || 'unit-plan').replace(/\s+/g,'-').toLowerCase() + '.pdf');
+  state.reportExported = true;
+  state.taughtStandards = [...new Set([...state.taughtStandards, ...state.selectedStandards.map(s => s.id)])];
+  render();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// AFTER RENDER HOOKS
+// ═══════════════════════════════════════════════════════════════════
+function afterRender() {
+  // Auto-scroll chat to bottom
+  const chatC = document.getElementById('chatContainer');
+  if (chatC) chatC.scrollTop = chatC.scrollHeight;
+  const expC = document.getElementById('expChatContainer');
+  if (expC) expC.scrollTop = expC.scrollHeight;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════
+render();
+</script>
+</body>
+</html>
